@@ -8,7 +8,7 @@ const jwt = require("jsonwebtoken");
 const app = express();
 app.use(cors());
 
-mongoose.connect("mongodb+srv://wassn_db_user:(password)3@assignment02.w55blbq.mongodb.net/assignment2?retryWrites=true&w=majority")
+mongoose.connect("mongodb+srv://wassn_db_user:(password)@assignment02.w55blbq.mongodb.net/assignment2?retryWrites=true&w=majority")
   .then(() => console.log("MongoDB Connected"))
   .catch(err => console.log(err));
 
