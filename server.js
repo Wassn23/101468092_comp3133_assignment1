@@ -8,19 +8,19 @@ const jwt = require("jsonwebtoken");
 const app = express();
 app.use(cors());
 
-// 🔥 MongoDB connection
+// MongoDB connection
 mongoose.connect("mongodb+srv://wassn_db_user:admin123@assignment02.w55blbq.mongodb.net/assignment2?retryWrites=true&w=majority")
-.then(() => console.log("MongoDB Connected"))
-.catch(err => console.log(err));
+  .then(() => console.log("MongoDB Connected"))
+  .catch(err => console.log(err));
 
-// 👤 User Schema
+// User Schema
 const User = mongoose.model("User", {
   username: String,
   email: String,
   password: String
 });
 
-// 👨‍💼 Employee Schema
+// Employee Schema
 const Employee = mongoose.model("Employee", {
   firstName: String,
   lastName: String,
@@ -29,7 +29,7 @@ const Employee = mongoose.model("Employee", {
   position: String
 });
 
-// 📊 GraphQL Schema
+// GraphQL Schema
 const typeDefs = gql`
   type User {
     id: ID
@@ -49,6 +49,7 @@ const typeDefs = gql`
 
   type Query {
     employees: [Employee]
+    employee(id: ID!): Employee
     searchEmployees(department: String, position: String): [Employee]
   }
 
@@ -56,19 +57,38 @@ const typeDefs = gql`
     signup(username: String, email: String, password: String): User
     login(email: String, password: String): User
 
-    addEmployee(firstName: String, lastName: String, email: String, department: String, position: String): Employee
-    updateEmployee(id: ID!, firstName: String, lastName: String, email: String): Employee
+    addEmployee(
+      firstName: String
+      lastName: String
+      email: String
+      department: String
+      position: String
+    ): Employee
+
+    updateEmployee(
+      id: ID!
+      firstName: String
+      lastName: String
+      email: String
+      department: String
+      position: String
+    ): Employee
+
     deleteEmployee(id: ID!): String
   }
 `;
 
-// 🔐 Secret key
+// Secret key
 const SECRET = "mysecretkey";
 
-// ⚙️ Resolvers
+// Resolvers
 const resolvers = {
   Query: {
     employees: async () => await Employee.find(),
+
+    employee: async (_, { id }) => {
+      return await Employee.findById(id);
+    },
 
     searchEmployees: async (_, { department, position }) => {
       let filter = {};
@@ -79,7 +99,6 @@ const resolvers = {
   },
 
   Mutation: {
-    // 🔐 Signup
     signup: async (_, { username, email, password }) => {
       const hashed = await bcrypt.hash(password, 10);
       const user = new User({ username, email, password: hashed });
@@ -89,7 +108,6 @@ const resolvers = {
       return { ...user._doc, token };
     },
 
-    // 🔐 Login
     login: async (_, { email, password }) => {
       const user = await User.findOne({ email });
       if (!user) throw new Error("User not found");
@@ -101,18 +119,15 @@ const resolvers = {
       return { ...user._doc, token };
     },
 
-    // ➕ Add
     addEmployee: async (_, args) => {
       const emp = new Employee(args);
       return await emp.save();
     },
 
-    // ✏️ Update
     updateEmployee: async (_, { id, ...args }) => {
       return await Employee.findByIdAndUpdate(id, args, { new: true });
     },
 
-    // 🗑 Delete
     deleteEmployee: async (_, { id }) => {
       await Employee.findByIdAndDelete(id);
       return "Employee deleted";
@@ -120,7 +135,7 @@ const resolvers = {
   }
 };
 
-// 🚀 Start server
+// Start server
 async function startServer() {
   const server = new ApolloServer({ typeDefs, resolvers });
   await server.start();
