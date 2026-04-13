@@ -8,28 +8,25 @@ const jwt = require("jsonwebtoken");
 const app = express();
 app.use(cors());
 
-// MongoDB connection
 mongoose.connect("mongodb+srv://wassn_db_user:admin123@assignment02.w55blbq.mongodb.net/assignment2?retryWrites=true&w=majority")
   .then(() => console.log("MongoDB Connected"))
   .catch(err => console.log(err));
 
-// User Schema
 const User = mongoose.model("User", {
   username: String,
   email: String,
   password: String
 });
 
-// Employee Schema
 const Employee = mongoose.model("Employee", {
   firstName: String,
   lastName: String,
   email: String,
   department: String,
-  position: String
+  position: String,
+  imageUrl: String
 });
 
-// GraphQL Schema
 const typeDefs = gql`
   type User {
     id: ID
@@ -45,6 +42,7 @@ const typeDefs = gql`
     email: String
     department: String
     position: String
+    imageUrl: String
   }
 
   type Query {
@@ -63,6 +61,7 @@ const typeDefs = gql`
       email: String
       department: String
       position: String
+      imageUrl: String
     ): Employee
 
     updateEmployee(
@@ -72,16 +71,15 @@ const typeDefs = gql`
       email: String
       department: String
       position: String
+      imageUrl: String
     ): Employee
 
     deleteEmployee(id: ID!): String
   }
 `;
 
-// Secret key
 const SECRET = "mysecretkey";
 
-// Resolvers
 const resolvers = {
   Query: {
     employees: async () => await Employee.find(),
@@ -91,10 +89,25 @@ const resolvers = {
     },
 
     searchEmployees: async (_, { department, position }) => {
-      let filter = {};
-      if (department) filter.department = department;
-      if (position) filter.position = position;
-      return await Employee.find(filter);
+      const filters = [];
+
+      if (department) {
+        filters.push({
+          department: { $regex: department, $options: "i" }
+        });
+      }
+
+      if (position) {
+        filters.push({
+          position: { $regex: position, $options: "i" }
+        });
+      }
+
+      if (filters.length === 0) {
+        return await Employee.find();
+      }
+
+      return await Employee.find({ $or: filters });
     }
   },
 
@@ -135,7 +148,6 @@ const resolvers = {
   }
 };
 
-// Start server
 async function startServer() {
   const server = new ApolloServer({ typeDefs, resolvers });
   await server.start();
