@@ -153,9 +153,11 @@ async function startServer() {
   await server.start();
   server.applyMiddleware({ app });
 
-  app.listen(4000, () => {
-    console.log("Server running at http://localhost:4000/graphql");
-  });
+const PORT = process.env.PORT || 4000;
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
 }
 
 startServer();
